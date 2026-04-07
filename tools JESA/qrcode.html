@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jessa Tools QR-Code</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #11d52f  0%,#11d52f 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #ffffff;
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--glass-bg);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            padding: 30px;
+            width: 100%;
+            max-width: 480px;
+            border: 1px solid #f1f5f9;
+        }
+
+        h1 { font-weight: 600; font-size: 1.5rem; margin-bottom: 25px; text-align: center; color: #0f172a; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 6px; text-transform: uppercase; }
+
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-family: inherit;
+        }
+
+        .color-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .color-input {
+            display: flex;
+            align-items: center;
+            background: #11eb32;
+            border: 1px solid #e2e8f0;
+            padding: 8px;
+            border-radius: 10px;
+            gap: 10px;
+        }
+        input[type="color"] { border: none; width: 30px; height: 30px; cursor: pointer; background: none; }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+        #gen-btn { background: var(--primary-gradient); }
+        #dl-btn { background: #0f172a; display: none; }
+
+        /* Hidden helper for QR generation */
+        #qrcode-raw { display: none; }
+
+        #output-container {
+            margin-top: 30px;
+            text-align: center;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #final-canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            background: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1> Jessa Tools </h1>
+    
+    <div class="form-group">
+        <label>Content (URL or Text)</label>
+        <input type="text" id="qr-text" placeholder="https://google.com">
+    </div>
+
+    <div class="color-row form-group">
+        <div>
+            <label>QR Color</label>
+            <div class="color-input">
+                <input type="color" id="dark-color" value="#000000">
+                <span style="font-size: 12px">Dots</span>
+            </div>
+        </div>
+        <div>
+            <label>Background</label>
+            <div class="color-input">
+                <input type="color" id="light-color" value="#ffffff">
+                <span style="font-size: 12px">Base</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Center Logo (Optional)</label>
+        <input type="file" id="logo-file" accept="image/*">
+    </div>
+
+    <button id="gen-btn">Generate QR Code</button>
+
+    <div id="output-container">
+        <canvas id="final-canvas"></canvas>
+        <button id="dl-btn">Download PNG</button>
+    </div>
+
+    <div id="qrcode-raw"></div>
+</div>
+
+<script>
+    const genBtn = document.getElementById('gen-btn');
+    const dlBtn = document.getElementById('dl-btn');
+    const qrText = document.getElementById('qr-text');
+    const outputContainer = document.getElementById('output-container');
+    const finalCanvas = document.getElementById('final-canvas');
+    const rawDiv = document.getElementById('qrcode-raw');
+
+    genBtn.onclick = function() {
+        const text = qrText.value;
+        if (!text) return alert("Please enter text!");
+
+        const dark = document.getElementById('dark-color').value;
+        const light = document.getElementById('light-color').value;
+        const logoFile = document.getElementById('logo-file').files[0];
+
+        // 1. Clear previous
+        rawDiv.innerHTML = "";
+        
+        // 2. Generate raw QR
+        const qr = new QRCode(rawDiv, {
+            text: text,
+            width: 400,
+            height: 400,
+            colorDark: dark,
+            colorLight: light,
+            correctLevel: QRCode.CorrectLevel.H // High error correction for logo
+        });
+
+        // 3. Wait for library to render, then draw to main canvas
+        setTimeout(() => {
+            const qrCanvas = rawDiv.querySelector('canvas');
+            const ctx = finalCanvas.getContext('2d');
+            
+            finalCanvas.width = 400;
+            finalCanvas.height = 400;
+            
+            // Draw the QR
+            ctx.drawImage(qrCanvas, 0, 0);
+
+            // 4. Handle Logo
+            if (logoFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const size = 80; // Logo size
+                        const pos = (400 - size) / 2;
+                        
+                        // Draw a small background for the logo to keep QR scannable
+                        ctx.fillStyle = light;
+                        ctx.fillRect(pos - 5, pos - 5, size + 10, size + 10);
+                        
+                        // Draw logo
+                        ctx.drawImage(img, pos, pos, size, size);
+                        showResult();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(logoFile);
+            } else {
+                showResult();
+            }
+        }, 100);
+    };
+
+    function showResult() {
+        outputContainer.style.display = "block";
+        setTimeout(() => {
+            outputContainer.style.opacity = "1";
+            dlBtn.style.display = "block";
+        }, 50);
+    }
+
+    dlBtn.onclick = function() {
+        const link = document.createElement('a');
+        link.download = 'my-custom-qr.png';
+        link.href = finalCanvas.toDataURL();
+        link.click();
+    };
+</script>
+
+</body>
+</html>
